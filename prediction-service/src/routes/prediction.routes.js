@@ -1,0 +1,8 @@
+const express = require("express");
+const controller = require("../controllers/prediction.controller");
+const router = express.Router();
+router.get("/features", controller.getFeatures);
+router.post("/predictions", controller.predict);
+router.get("/predictions", controller.getPredictions);
+router.get("/predictions/:id", controller.getPredictionById);
+module.exports = router;
