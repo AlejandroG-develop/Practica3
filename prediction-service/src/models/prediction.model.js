@@ -13,7 +13,9 @@ const PredictionSchema = new Schema({
     // Información adicional de metadatos
     meta: {
         featureCount: { type: Number, required: true },
-        source: { type: String, default: "api" }
+        source: { type: String, default: "api" },
+        // Id para trazar la petición entre servicios
+        correlationId: { type: String, default: null }
     },
     // Info técnica útil
     latencyMs: { type: Number, required: true }

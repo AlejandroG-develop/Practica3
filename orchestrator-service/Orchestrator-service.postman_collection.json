@@ -1,0 +1,88 @@
+{
+  "info": {
+    "name": "Orchestrator-service",
+    "description": "orchestrator-service, puerto 8080. La variable de colección {{url_orq}} apunta a http://localhost:8080.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "url_orq",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{url_orq}}/health",
+          "host": [
+            "{{url_orq}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('service = orchestrator-service', () => pm.expect(pm.response.json().service).to.eql('orchestrator-service'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "executions",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{url_orq}}/executions",
+          "host": [
+            "{{url_orq}}"
+          ],
+          "path": [
+            "executions"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test('campos del contrato', () => pm.expect(r).to.include.all.keys('dataId', 'predictionId', 'prediction', 'timestamp'));",
+              "pm.test('prediction numérica', () => pm.expect(r.prediction).to.be.a('number'));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

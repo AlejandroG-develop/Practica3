@@ -1,22 +1,31 @@
+require("dotenv").config();
+
 const mongoose = require("mongoose");
 const app = require("./src/app");
-const predictionService = require(
-"./src/services/prediction.service"
-);
-const PORT = 3002;
-const MONGO_URL = "mongodb://localhost:27017/predicciones";
+const predictionService = require("./src/services/prediction.service");
+
+const PORT = process.env.PORT || 3002;
+const MONGO_URI = process.env.MONGO_URI;
+
 async function iniciar() {
-// Conectar a MongoDB
-await mongoose.connect(MONGO_URL);
-console.log("Conexión a la base de datos establecida");
-// Inicializar modelo antes de aceptar peticiones
-await predictionService.initModel();
-// Arrancar servidor HTTP
-app.listen(PORT, () => {
-console.log(`Servidor en http://localhost:${PORT}`);
-});
+    // Conectar a MongoDB
+    await mongoose.connect(MONGO_URI);
+    console.log("Conexión a la base de datos establecida");
+
+    // Arrancar servidor HTTP (GET /ready devuelve 503 hasta que el modelo esté cargado)
+    app.listen(PORT, () => {
+        console.log(`Servidor en http://localhost:${PORT}`);
+    });
+
+    // Cargar el modelo ONNX
+    try {
+        await predictionService.initModel();
+    } catch (error) {
+        console.error("Error al cargar el modelo ONNX:", error);
+    }
 }
+
 iniciar().catch(error => {
-console.error("Error al iniciar el servidor:", error);
-process.exit(1);
+    console.error("Error al iniciar el servidor:", error);
+    process.exit(1);
 });

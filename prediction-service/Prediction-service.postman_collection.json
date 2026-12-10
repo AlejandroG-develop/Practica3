@@ -1,0 +1,248 @@
+{
+  "info": {
+    "name": "Prediction-service",
+    "description": "prediction-service, puerto 3002. La variable de colección {{url}} apunta a http://localhost:3002.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "url",
+      "value": "http://localhost:3002",
+      "type": "string"
+    },
+    {
+      "key": "predictionId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{url}}/health",
+          "host": [
+            "{{url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('service = prediction-service', () => pm.expect(pm.response.json().service).to.eql('prediction-service'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ready",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{url}}/ready",
+          "host": [
+            "{{url}}"
+          ],
+          "path": [
+            "ready"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('ready = true', () => pm.expect(pm.response.json().ready).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "features",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{url}}/features",
+          "host": [
+            "{{url}}"
+          ],
+          "path": [
+            "features"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('7 features', () => pm.expect(pm.response.json().features).to.have.lengthOf(7));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "predictions",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"features\": [\n    1.315,\n    1.81,\n    1.27,\n    8,\n    0,\n    9,\n    30\n  ],\n  \"meta\": {\n    \"featureCount\": 7,\n    \"dataId\": \"6772c1f3e2a0b12345678901\",\n    \"source\": \"orchestrator\",\n    \"correlationId\": \"0f8fad5b-d9cb-469f-a165-70867728950e\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{url}}/predictions",
+          "host": [
+            "{{url}}"
+          ],
+          "path": [
+            "predictions"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "const r = pm.response.json();",
+              "pm.test('campos del contrato', () => pm.expect(r).to.include.all.keys('predictionId', 'prediction', 'timestamp', 'latencyMs'));",
+              "pm.test('prediction numérica', () => pm.expect(r.prediction).to.be.a('number'));",
+              "pm.collectionVariables.set('predictionId', r.predictionId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "predictions - 400 (features inválidas)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"features\": [\n    1.315,\n    \"a\",\n    1.27,\n    8,\n    0,\n    9\n  ],\n  \"meta\": {\n    \"source\": \"postman\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{url}}/predictions",
+          "host": [
+            "{{url}}"
+          ],
+          "path": [
+            "predictions"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "predictions - listar",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{url}}/predictions",
+          "host": [
+            "{{url}}"
+          ],
+          "path": [
+            "predictions"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('lista de predicciones', () => pm.expect(pm.response.json().predictions).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "predictions/:id",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{url}}/predictions/{{predictionId}}",
+          "host": [
+            "{{url}}"
+          ],
+          "path": [
+            "predictions",
+            "{{predictionId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('mismo id', () => pm.expect(pm.response.json().prediction._id).to.eql(pm.collectionVariables.get('predictionId')));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

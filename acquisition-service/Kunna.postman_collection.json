@@ -1,0 +1,119 @@
+{
+  "info": {
+    "name": "Kunna energía",
+    "description": "API abierta de Kunna. Antes de usarla, rellena la variable de colección {{token}} con el token (el mismo que TOKEN en acquisition-service/.env); no se guarda en el repositorio.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "kunna_url",
+      "value": "https://api.kunna.io/openapi/measurements/query",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "device_id",
+      "value": "6339566",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "datos",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-token-open-api",
+            "value": "{{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"time_range\": {\n    \"start\": \"2026-01-01T00:00:00Z\",\n    \"end\": \"2026-01-28T00:00:00Z\"\n  },\n  \"filters\": [\n    {\n      \"field\": \"magnitude\",\n      \"values\": [\n        \"electricityfacility\",\n        \"generalelectricity\"\n      ]\n    },\n    {\n      \"field\": \"device_id\",\n      \"values\": [\n        \"{{device_id}}\"\n      ]\n    }\n  ],\n  \"options\": {\n    \"limit\": 4000\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{kunna_url}}/data",
+          "host": [
+            "{{kunna_url}}"
+          ],
+          "path": [
+            "data"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('data.records es un array', () => pm.expect(pm.response.json().data.records).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "agregación",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-token-open-api",
+            "value": "{{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"time_range\": {\n    \"start\": \"2026-11-26T00:00:00Z\",\n    \"end\": \"2026-11-27T00:00:00Z\"\n  },\n  \"aggregation\": {\n    \"operations\": \"sum\",\n    \"interval_minutes\": 1440,\n    \"group_by\": \"device_id\"\n  },\n  \"filters\": [\n    {\n      \"field\": \"device_id\",\n      \"values\": [\n        \"{{device_id}}\"\n      ]\n    },\n    {\n      \"field\": \"magnitude\",\n      \"values\": [\n        \"electricityfacility\"\n      ]\n    }\n  ],\n  \"export_format\": \"json\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{kunna_url}}/data/aggregation",
+          "host": [
+            "{{kunna_url}}"
+          ],
+          "path": [
+            "data",
+            "aggregation"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('data.records es un array', () => pm.expect(pm.response.json().data.records).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
