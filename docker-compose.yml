@@ -1,0 +1,87 @@
+# Arranque: docker compose up -d --build
+# PORT_FRONTEND se lee del .env de esta carpeta (ver .env.example).
+# Cada servicio lee su propio .env (cópialo de .env.example; acquisition necesita TOKEN de Kunna).
+# Las variables de "environment" sobrescriben las del .env para usar la red interna de compose.
+
+services:
+
+  mongo:
+    image: mongo:8.0
+    container_name: mongo
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  acquisition-service:
+    build: ./acquisition-service
+    container_name: acquisition-service
+    env_file: ./acquisition-service/.env
+    environment:
+      PORT: 3001
+      MONGO_URI: mongodb://mongo:27017/prediction
+    ports:
+      - "3001:3001"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3001/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: on-failure
+
+  prediction-service:
+    build: ./prediction-service
+    container_name: prediction-service
+    env_file: ./prediction-service/.env
+    environment:
+      PORT: 3002
+      MONGO_URI: mongodb://mongo:27017/predicciones
+    ports:
+      - "3002:3002"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      # /ready: el modelo ONNX está cargado
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3002/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: on-failure
+
+  orchestrator-service:
+    build: ./orchestrator-service
+    container_name: orchestrator-service
+    env_file: ./orchestrator-service/.env
+    environment:
+      PORT: 8080
+      ACQUISITION_URL: http://acquisition-service:3001
+      PREDICTION_URL: http://prediction-service:3002
+    ports:
+      - "8080:8080"
+    depends_on:
+      acquisition-service:
+        condition: service_healthy
+      prediction-service:
+        condition: service_healthy
+    restart: on-failure
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    restart: unless-stopped
+    ports:
+      - "${PORT_FRONTEND}:80"
+    depends_on:
+      - orchestrator-service
+
+volumes:
+  mongo-data:

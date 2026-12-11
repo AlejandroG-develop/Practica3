@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Bootstrap 5 (solo estilos) -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+    crossorigin="anonymous">
+
+  <!-- Iconos de Bootstrap -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css"
+    rel="stylesheet"
+    integrity="sha384-CK2SzKma4jA5H/MXDUU7i1TqZlCFaD4T01vtyDFvPlD97JQyS+IsSh1nI2EFbpyk"
+    crossorigin="anonymous">
+
+  <title>Energy Prediction</title>
+
+  <style>
+    :root {
+      --energia: #0b7a5c;        /* verde energía (contraste AA sobre blanco) */
+      --energia-suave: #e3f4ee;
+      --cabecera: #0f2a3d;       /* azul noche */
+    }
+
+    body {
+      background: #f2f5f8;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---------- Cabecera ---------- */
+    .cabecera {
+      background: linear-gradient(135deg, var(--cabecera) 0%, #15486a 100%);
+      color: #fff;
+    }
+
+    .logo {
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: .75rem;
+      background: rgba(255, 255, 255, .12);
+      display: grid;
+      place-items: center;
+      font-size: 1.4rem;
+      color: #ffd166;
+    }
+
+    .cabecera .text-secundario {
+      color: rgba(255, 255, 255, .75);
+    }
+
+    /* ---------- Tarjetas ---------- */
+    .card {
+      border: 0;
+      border-radius: 1rem;
+      box-shadow: 0 .25rem 1rem rgba(15, 42, 61, .08);
+    }
+
+    .icono-tarjeta {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: .75rem;
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+      background: var(--energia-suave);
+      color: var(--energia);
+      flex-shrink: 0;
+    }
+
+    /* ---------- Valor de la predicción ---------- */
+    .valor-prediccion {
+      font-size: clamp(2.75rem, 8vw, 4.5rem);
+      font-weight: 700;
+      line-height: 1;
+      color: var(--cabecera);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -.02em;
+    }
+
+    .estado-vacio {
+      color: #6c757d;
+    }
+
+    .estado-vacio .bi {
+      font-size: 3rem;
+      color: #adb5bd;
+    }
+
+    /* ---------- Botón principal ---------- */
+    .btn-energia {
+      --bs-btn-bg: var(--energia);
+      --bs-btn-border-color: var(--energia);
+      --bs-btn-hover-bg: #096a50;
+      --bs-btn-hover-border-color: #096a50;
+      --bs-btn-active-bg: #075a44;
+      --bs-btn-active-border-color: #075a44;
+      --bs-btn-disabled-bg: var(--energia);
+      --bs-btn-disabled-border-color: var(--energia);
+      --bs-btn-color: #fff;
+      --bs-btn-hover-color: #fff;
+      --bs-btn-active-color: #fff;
+      --bs-btn-disabled-color: #fff;
+    }
+
+    /* ---------- Trazabilidad ---------- */
+    .identificador {
+      font-family: var(--bs-font-monospace);
+      font-size: .9rem;
+      word-break: break-all;
+    }
+
+    /* Animación suave al mostrar un resultado nuevo */
+    .aparecer {
+      animation: aparecer .35s ease-out;
+    }
+
+    @keyframes aparecer {
+      from { opacity: 0; transform: translateY(.5rem); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .aparecer { animation: none; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ================= CABECERA ================= -->
+  <header class="cabecera py-4 mb-4">
+    <div class="container d-flex flex-wrap align-items-center gap-3">
+      <div class="logo" aria-hidden="true">
+        <i class="bi bi-lightning-charge-fill"></i>
+      </div>
+      <div class="me-auto">
+        <h1 class="h4 mb-0">Predicción de consumo energético</h1>
+        <p class="mb-0 small text-secundario">
+          Adquisición de datos · Modelo de IA · Orquestación de microservicios
+        </p>
+      </div>
+      <span id="estado-servicio" class="badge rounded-pill text-bg-light">
+        <i class="bi bi-circle-fill text-secondary me-1" aria-hidden="true"></i>
+        Sin peticiones
+      </span>
+    </div>
+  </header>
+
+  <!-- ================= CONTENIDO ================= -->
+  <main class="container flex-grow-1 mb-5">
+    <div class="row g-4">
+
+      <!-- ---------- Columna principal: predicción ---------- -->
+      <div class="col-lg-8">
+        <section class="card h-100" aria-labelledby="titulo-prediccion">
+          <div class="card-body p-4 p-md-5 d-flex flex-column">
+
+            <div class="d-flex align-items-center gap-3 mb-4">
+              <div class="icono-tarjeta" aria-hidden="true">
+                <i class="bi bi-graph-up-arrow"></i>
+              </div>
+              <div>
+                <h2 id="titulo-prediccion" class="h5 mb-0">Predicción del consumo</h2>
+                <p class="small text-body-secondary mb-0">
+                  Se obtienen datos recientes y se calcula una nueva predicción.
+                </p>
+              </div>
+            </div>
+
+            <!-- Zona del resultado: se anuncia a lectores de pantalla -->
+            <div id="resultado" class="flex-grow-1 d-flex align-items-center justify-content-center
+                                        text-center py-4" aria-live="polite" aria-busy="false">
+
+              <!-- Estado inicial -->
+              <div id="estado-inicial" class="estado-vacio">
+                <i class="bi bi-cloud-lightning d-block mb-3" aria-hidden="true"></i>
+                <p class="fs-5 mb-1">Todavía no se ha solicitado ninguna predicción</p>
+                <p class="mb-0 small">Pulsa «Solicitar predicción» para obtener el valor más reciente.</p>
+              </div>
+
+              <!-- Cargando -->
+              <div id="estado-cargando" class="d-none">
+                <div class="spinner-border text-success mb-3" style="width: 3rem; height: 3rem;" role="status">
+                  <span class="visually-hidden">Cargando…</span>
+                </div>
+                <p class="fs-5 mb-1">Calculando la predicción…</p>
+                <p class="mb-0 small text-body-secondary">
+                  Obteniendo datos y ejecutando el modelo. Puede tardar unos segundos.
+                </p>
+              </div>
+
+              <!-- Resultado -->
+              <div id="estado-resultado" class="d-none w-100">
+                <p class="text-uppercase small fw-semibold text-body-secondary mb-2">Valor predicho</p>
+                <p id="valor-prediccion" class="valor-prediccion mb-3">—</p>
+                <p class="mb-0 text-body-secondary">
+                  <i class="bi bi-clock me-1" aria-hidden="true"></i>
+                  Generada el <time id="fecha-prediccion" class="fw-semibold text-body"></time>
+                </p>
+                <p class="small text-body-secondary mb-0">
+                  Zona horaria: <span id="zona-horaria"></span>
+                </p>
+              </div>
+
+              <!-- Error -->
+              <div id="estado-error" class="d-none w-100">
+                <div class="alert alert-danger d-flex align-items-start gap-3 text-start mb-0" role="alert">
+                  <i class="bi bi-exclamation-triangle-fill fs-4" aria-hidden="true"></i>
+                  <div>
+                    <p id="error-titulo" class="fw-semibold mb-1"></p>
+                    <p id="error-detalle" class="mb-0 small"></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Botón de acción -->
+            <div class="d-grid d-sm-flex justify-content-sm-center mt-4">
+              <button id="boton-prediccion" type="button" class="btn btn-energia btn-lg px-5"
+                      onclick="predict()">
+                <span id="boton-icono" class="bi bi-play-circle me-2" aria-hidden="true"></span>
+                <span id="boton-texto">Solicitar predicción</span>
+              </button>
+            </div>
+
+          </div>
+        </section>
+      </div>
+
+      <!-- ---------- Columna lateral: trazabilidad ---------- -->
+      <div class="col-lg-4">
+        <section class="card h-100" aria-labelledby="titulo-trazabilidad">
+          <div class="card-body p-4">
+
+            <div class="d-flex align-items-center gap-3 mb-4">
+              <div class="icono-tarjeta" aria-hidden="true">
+                <i class="bi bi-fingerprint"></i>
+              </div>
+              <h2 id="titulo-trazabilidad" class="h5 mb-0">Trazabilidad</h2>
+            </div>
+
+            <dl class="mb-0">
+              <dt class="small text-body-secondary fw-normal">
+                <i class="bi bi-database me-1" aria-hidden="true"></i>
+                Identificador de los datos (dataId)
+              </dt>
+              <dd class="d-flex align-items-center gap-2 mb-4">
+                <span id="data-id" class="identificador">—</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary d-none"
+                        data-copiar="data-id" aria-label="Copiar identificador de los datos">
+                  <i class="bi bi-copy" aria-hidden="true"></i>
+                </button>
+              </dd>
+
+              <dt class="small text-body-secondary fw-normal">
+                <i class="bi bi-cpu me-1" aria-hidden="true"></i>
+                Identificador de la predicción (predictionId)
+              </dt>
+              <dd class="d-flex align-items-center gap-2 mb-4">
+                <span id="prediction-id" class="identificador">—</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary d-none"
+                        data-copiar="prediction-id" aria-label="Copiar identificador de la predicción">
+                  <i class="bi bi-copy" aria-hidden="true"></i>
+                </button>
+              </dd>
+
+              <dt class="small text-body-secondary fw-normal">
+                <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>
+                Marca de tiempo (UTC)
+              </dt>
+              <dd id="timestamp-utc" class="identificador mb-0">—</dd>
+            </dl>
+
+          </div>
+        </section>
+      </div>
+
+      <!-- ---------- Historial de la sesión ---------- -->
+      <div class="col-12">
+        <section class="card" aria-labelledby="titulo-historial">
+          <div class="card-body p-4">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="icono-tarjeta" aria-hidden="true">
+                <i class="bi bi-list-ul"></i>
+              </div>
+              <div>
+                <h2 id="titulo-historial" class="h5 mb-0">Predicciones de esta sesión</h2>
+                <p class="small text-body-secondary mb-0">
+                  Solo se muestran las solicitadas desde esta página; se borran al recargarla.
+                </p>
+              </div>
+            </div>
+
+            <p id="historial-vacio" class="text-body-secondary mb-0">Aún no hay predicciones.</p>
+
+            <div class="table-responsive d-none" id="historial-tabla">
+              <table class="table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th scope="col">Fecha y hora</th>
+                    <th scope="col" class="text-end">Predicción</th>
+                    <th scope="col" class="d-none d-md-table-cell">predictionId</th>
+                  </tr>
+                </thead>
+                <tbody id="historial-cuerpo"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="py-3 text-center small text-body-secondary">
+    Práctica 3 · Sistemas Distribuidos · Arquitectura de microservicios
+  </footer>
+
+  <script>
+    // ================= Configuración =================
+    // Mismo endpoint y método que la versión original (contrato del orquestador)
+    const URL_EJECUCIONES = "http://localhost:8080/executions";
+
+    // Formato de la predicción: siempre dos decimales
+    const formatoPrediccion = new Intl.NumberFormat("es-ES", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    // Formato de fecha en la zona horaria local del usuario
+    const formatoFecha = new Intl.DateTimeFormat("es-ES", {
+      dateStyle: "long",
+      timeStyle: "medium"
+    });
+
+    const formatoFechaCorta = new Intl.DateTimeFormat("es-ES", {
+      dateStyle: "short",
+      timeStyle: "medium"
+    });
+
+    const $ = id => document.getElementById(id);
+
+    // ================= Estados de la interfaz =================
+    const ESTADOS = ["estado-inicial", "estado-cargando", "estado-resultado", "estado-error"];
+
+    function mostrarEstado(estado) {
+      ESTADOS.forEach(id => $(id).classList.toggle("d-none", id !== estado));
+      $("resultado").setAttribute("aria-busy", estado === "estado-cargando");
+    }
+
+    function indicadorServicio(texto, color) {
+      $("estado-servicio").innerHTML =
+        `<i class="bi bi-circle-fill text-${color} me-1" aria-hidden="true"></i>${texto}`;
+    }
+
+    function bloquearBoton(cargando) {
+      $("boton-prediccion").disabled = cargando;
+      $("boton-icono").className = cargando
+        ? "spinner-border spinner-border-sm me-2"
+        : "bi bi-play-circle me-2";
+      $("boton-texto").textContent = cargando ? "Procesando…" : "Solicitar predicción";
+    }
+
+    // ================= Mensajes de error comprensibles =================
+    function mensajeError(status, detalle) {
+      const mensajes = {
+        502: "Uno de los servicios (adquisición o predicción) ha devuelto un error.",
+        503: "El modelo de predicción todavía no está disponible.",
+        504: "El proceso ha tardado demasiado en completarse.",
+        500: "Se ha producido un error interno en el orquestador."
+      };
+      return {
+        titulo: mensajes[status] || `El servidor respondió con un error (HTTP ${status}).`,
+        detalle: detalle
+          ? `Detalle: ${detalle}. Vuelve a intentarlo en unos segundos.`
+          : "Vuelve a intentarlo en unos segundos."
+      };
+    }
+
+    function mostrarError({ titulo, detalle }) {
+      $("error-titulo").textContent = titulo;
+      $("error-detalle").textContent = detalle;
+      mostrarEstado("estado-error");
+      indicadorServicio("Error", "danger");
+    }
+
+    // ================= Pintar el resultado =================
+    function mostrarResultado(data) {
+      const fecha = new Date(data.timestamp);
+
+      $("valor-prediccion").textContent = formatoPrediccion.format(data.prediction);
+      $("fecha-prediccion").textContent = formatoFecha.format(fecha);
+      $("fecha-prediccion").dateTime = data.timestamp;
+      $("zona-horaria").textContent = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+      // Trazabilidad
+      $("data-id").textContent = data.dataId;
+      $("prediction-id").textContent = data.predictionId;
+      $("timestamp-utc").textContent = data.timestamp;
+      document.querySelectorAll("[data-copiar]").forEach(b => b.classList.remove("d-none"));
+
+      // Animación de entrada
+      const bloque = $("estado-resultado");
+      bloque.classList.remove("aparecer");
+      void bloque.offsetWidth;            // reinicia la animación
+      bloque.classList.add("aparecer");
+
+      mostrarEstado("estado-resultado");
+      indicadorServicio("Predicción actualizada", "success");
+      añadirAlHistorial(data, fecha);
+    }
+
+    function añadirAlHistorial(data, fecha) {
+      const fila = document.createElement("tr");
+      fila.className = "aparecer";
+
+      const celdaFecha = document.createElement("td");
+      celdaFecha.textContent = formatoFechaCorta.format(fecha);
+
+      const celdaValor = document.createElement("td");
+      celdaValor.className = "text-end fw-semibold";
+      celdaValor.textContent = formatoPrediccion.format(data.prediction);
+
+      const celdaId = document.createElement("td");
+      celdaId.className = "identificador d-none d-md-table-cell text-body-secondary";
+      celdaId.textContent = data.predictionId;
+
+      fila.append(celdaFecha, celdaValor, celdaId);
+      $("historial-cuerpo").prepend(fila);
+
+      $("historial-vacio").classList.add("d-none");
+      $("historial-tabla").classList.remove("d-none");
+    }
+
+    // ================= Petición al orquestador =================
+    async function predict() {
+      bloquearBoton(true);
+      mostrarEstado("estado-cargando");
+      indicadorServicio("Procesando…", "warning");
+
+      try {
+        const response = await fetch(URL_EJECUCIONES, { method: "POST" });
+
+        // Leer el cuerpo aunque sea una respuesta de error
+        let data = null;
+        try {
+          data = await response.json();
+        } catch {
+          data = null;
+        }
+
+        if (!response.ok) {
+          mostrarError(mensajeError(response.status, data?.message));
+          return;
+        }
+
+        if (!data || typeof data.prediction !== "number") {
+          mostrarError({
+            titulo: "La respuesta del servidor no tiene el formato esperado.",
+            detalle: "No se ha recibido un valor de predicción válido."
+          });
+          return;
+        }
+
+        mostrarResultado(data);
+
+      } catch (error) {
+        // fetch() solo falla así si no hay comunicación con el servidor
+        console.error(error);
+        mostrarError({
+          titulo: "No se ha podido conectar con el orquestador.",
+          detalle: `Comprueba que el servicio está en marcha en ${URL_EJECUCIONES}.`
+        });
+      } finally {
+        bloquearBoton(false);
+      }
+    }
+
+    // ================= Copiar identificadores =================
+    document.querySelectorAll("[data-copiar]").forEach(boton => {
+      boton.addEventListener("click", async () => {
+        const texto = $(boton.dataset.copiar).textContent;
+        const icono = boton.querySelector(".bi");
+        try {
+          await navigator.clipboard.writeText(texto);
+          icono.className = "bi bi-check2";
+        } catch {
+          icono.className = "bi bi-x";
+        }
+        setTimeout(() => { icono.className = "bi bi-copy"; }, 1500);
+      });
+    });
+  </script>
+
+</body>
+</html>
